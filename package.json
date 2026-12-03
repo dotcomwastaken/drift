@@ -1,6 +1,11 @@
 {
   "name": "@dcwt/drift",
   "version": "0.1.0",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dotcomwastaken/drift.git"
+  },
   "description": "Semantic lint with calibrated floors: prose conventions judged by a model, trusted in CI because every rule is measured against fixtures.",
   "type": "module",
   "exports": {
