@@ -15,7 +15,7 @@
     }
   },
   "bin": {
-    "drift": "./dist/cli.js"
+    "drift": "dist/cli.js"
   },
   "files": [
     "dist"
