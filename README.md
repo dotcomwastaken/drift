@@ -23,6 +23,12 @@ CI is not the model; it's the harness around it:
 Linting is cheap: the default judge is a System One model (calibrated
 probabilities, no prose) at roughly two hundredths of a cent per file.
 
+## Install
+
+```sh
+npm i -D @dcwt/drift
+```
+
 ## A rule
 
 One directory per rule:
@@ -88,6 +94,7 @@ drift rules                 # list loaded rules
 
 Rules load from `drift/rules` (or `.drift/rules`, `DRIFT_RULES`, `--rules`).
 The key comes from `DRIFT_API_KEY` / `OPENROUTER_API_KEY` / `AI_DEFAULT_API_KEY`.
+
 Exit codes: 1 when any error-severity finding (or, for `eval`, any rule below
 the precision bar), 2 on setup problems, 0 otherwise.
 
@@ -99,11 +106,17 @@ the precision bar), 2 on setup problems, 0 otherwise.
   for a JSON object of probabilities. Noisier scores — which is why floors are
   per-judge: switching judges means re-running `drift eval`, not rewriting
   rules.
+- `claude-cli` (library only, `createClaudeCliJudge()`): needs no key. It asks
+  the developer's own signed-in `claude` CLI the chat judge's question in
+  print mode, sandboxed (no tools, settings, MCP or session);
+  `claudeCliAvailable()` says whether it can. Its scores are a chat model's,
+  so a rule pack that falls back to it should report findings as advisory, or
+  give that judge its own floors with the eval.
 
-Both are behind one seam (`Judge`), so the library embeds anywhere:
+All three are behind one seam (`Judge`), so the library embeds anywhere:
 
 ```ts
-import { createSystemOneJudge, loadRules, runLint } from "drift";
+import { createSystemOneJudge, loadRules, runLint } from "@dcwt/drift";
 
 const summary = await runLint({
   judge: createSystemOneJudge({ apiKey }),
@@ -111,3 +124,7 @@ const summary = await runLint({
   files,
 });
 ```
+
+## License
+
+MIT
