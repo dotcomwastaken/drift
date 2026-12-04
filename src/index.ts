@@ -23,6 +23,8 @@ export { createSystemOneJudge } from "./judges/system-one.js";
 export type { SystemOneJudgeConfig } from "./judges/system-one.js";
 export { createChatJudge } from "./judges/chat.js";
 export type { ChatJudgeConfig } from "./judges/chat.js";
+export { claudeCliAvailable, createClaudeCliJudge } from "./judges/claude-cli.js";
+export type { ClaudeCliJudgeConfig, ClaudeCliRunner } from "./judges/claude-cli.js";
 export { createStubJudge } from "./judges/stub.js";
 export type { StubAnswerer } from "./judges/stub.js";
 

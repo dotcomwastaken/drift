@@ -27,7 +27,8 @@ function badResponse(message: string): JudgeError {
   return new JudgeError("BAD_RESPONSE", message, 200);
 }
 
-function buildPrompt(request: JudgeRequest): string {
+/** The one prompt every completion-shaped judge asks; the local CLI judge shares it. */
+export function buildJudgePrompt(request: JudgeRequest): string {
   const lines: string[] = [
     "You are a lint judge. For each question below, estimate the probability",
     "(0 to 1) that the answer is YES for the file given as the state. Be",
@@ -72,6 +73,26 @@ function extractJson(content: string): unknown {
   }
 }
 
+/** A completion's text → one clamped probability per question, or a loud `BAD_RESPONSE`. */
+export function parseProbabilities(
+  content: string,
+  request: JudgeRequest,
+): Record<string, number> {
+  const parsed = extractJson(content);
+  if (!isRecord(parsed)) throw badResponse("completion's JSON is not an object");
+  const probabilities: Record<string, number> = {};
+  for (const id of Object.keys(request.questions)) {
+    const p = parsed[id];
+    // A silent miss on a question would let a violation through unscored;
+    // a loud skip is the honest failure.
+    if (!isFiniteNumber(p)) {
+      throw badResponse(`completion answers no finite probability for \`${id}\``);
+    }
+    probabilities[id] = Math.min(1, Math.max(0, p));
+  }
+  return probabilities;
+}
+
 export function createChatJudge(config: ChatJudgeConfig): Judge {
   const baseUrl = (config.baseUrl ?? DEFAULT_BASE_URL).replace(/\/+$/, "");
   // OpenRouter prices the call itself when asked; other OpenAI-compatible
@@ -85,7 +106,7 @@ export function createChatJudge(config: ChatJudgeConfig): Judge {
       const body: Record<string, unknown> = {
         model: config.model,
         temperature: 0,
-        messages: [{ role: "user", content: buildPrompt(request) }],
+        messages: [{ role: "user", content: buildJudgePrompt(request) }],
       };
       if (openRouter) body["usage"] = { include: true };
 
@@ -107,18 +128,7 @@ export function createChatJudge(config: ChatJudgeConfig): Judge {
         throw badResponse("response carries no completion content");
       }
 
-      const parsed = extractJson(content);
-      if (!isRecord(parsed)) throw badResponse("completion's JSON is not an object");
-      const probabilities: Record<string, number> = {};
-      for (const id of Object.keys(request.questions)) {
-        const p = parsed[id];
-        // A silent miss on a question would let a violation through unscored;
-        // a loud skip is the honest failure.
-        if (!isFiniteNumber(p)) {
-          throw badResponse(`completion answers no finite probability for \`${id}\``);
-        }
-        probabilities[id] = Math.min(1, Math.max(0, p));
-      }
+      const probabilities = parseProbabilities(content, request);
 
       const usage = isRecord(payload["usage"]) ? payload["usage"] : {};
       const inputTokens = isFiniteNumber(usage["prompt_tokens"]) ? usage["prompt_tokens"] : 0;
